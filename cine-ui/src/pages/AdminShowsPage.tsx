@@ -8,7 +8,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 
 import { type show, listshowsApi, createshowApi, updateshowApi, deleteshowApi } from "../api/shows.api";
 
-export default function AdminMarcasPage() {
+export default function AdminShowsPage() {
   const [items, setItems] = useState<show[]>([]);
   const [movie_title, setmovie_title] = useState("");
   const [room, setroom] = useState("");
@@ -23,7 +23,7 @@ export default function AdminMarcasPage() {
       const data = await listshowsApi();
       setItems(data.results); // DRF paginado
     } catch {
-      setError("No se pudo cargar marcas. ¿Login? ¿Token admin?");
+      setError("No se pudo cargar shows. ¿Login? ¿Token admin?");
     }
   };
 
@@ -34,25 +34,27 @@ export default function AdminMarcasPage() {
       setError("");
       if (!movie_title.trim()) return setError("Nombre requerido");
       if (!room.trim()) return setError("room requerida");
-      if (!price?.toFixed(0)) return setError("room requerida");
-      if (available_seats) return setError("available_seats requeridos");
+      if (!Number.isFinite(price) || price <= 0) return setError("precio requerido");
+      if (!Number.isFinite(available_seats) || available_seats <= 0) return setError("asientos disponibles requeridos");
 
       const payload = {
-        titulo: movie_title.trim(),
+        movie_title: movie_title.trim(),
         room: room.trim(),
         price: Number(price),
         available_seats: Number(available_seats),
       };
 
-      if (editId) await updateshowApi(editId, payload);
+      if (editId !== null) await updateshowApi(editId, payload);
       else await createshowApi(payload as any);
 
       setmovie_title("");
       setroom("");
+      setprice(0);
+      setavailable_seats(0);
       setEditId(null);
       await load();
     } catch {
-      setError("No se pudo guardar marca. ¿Token admin?");
+      setError("No se pudo guardar show. ¿Token admin?");
     }
   };
 
@@ -60,8 +62,8 @@ export default function AdminMarcasPage() {
     setEditId(m.id);
     setmovie_title(m.movie_title);
     setroom(m.room);
-    setprice(0);
-    setavailable_seats(0);
+    setprice(Number(m.price));
+    setavailable_seats(Number(m.available_seats));
   };
 
   const remove = async (id: number) => {
@@ -70,7 +72,7 @@ export default function AdminMarcasPage() {
       await deleteshowApi(id);
       await load();
     } catch {
-      setError("No se pudo eliminar marca. ¿room asociada? ¿Token admin?");
+      setError("No se pudo eliminar show. ¿room asociada? ¿Token admin?");
     }
   };
 
@@ -85,12 +87,22 @@ export default function AdminMarcasPage() {
           <TextField label="titulo pelicula" value={movie_title} onChange={(e) => setmovie_title(e.target.value)} fullWidth />
           <TextField label="room" value={room} onChange={(e) => setroom(e.target.value)} fullWidth />
             
-          <TextField label="precio" type="number" value={price} onChange={(e) => setprice(Number(e.target.value))} sx={{ width: 160 }} />
-          <TextField label="asientos disponibles" type="number" value={available_seats} onChange={(e) => setavailable_seats(Number(e.target.value))} sx={{ width: 160 }} />
+          <TextField label="precio" type="number" value={price} onChange={(e) => setprice(Number(e.target.value))} sx={{ width: 200 }} />
+          <TextField label="asientos disponibles" type="number" value={available_seats} onChange={(e) => setavailable_seats(Number(e.target.value))} sx={{ width: 200 }} />
 
           <Button variant="contained" onClick={save}>{editId ? "Actualizar" : "Crear"}</Button>
-          <Button variant="outlined" onClick={() => { setmovie_title(""); setEditId(null); }}>Limpiar</Button>
-          <Button variant="outlined" onClick={() => { setroom(""); setEditId(null); }}>Limpiar</Button>
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setmovie_title("");
+              setroom("");
+              setprice(0);
+              setavailable_seats(0);
+              setEditId(null);
+            }}
+          >
+            Limpiar
+          </Button>
           <Button variant="outlined" onClick={load}>Refrescar</Button>
         </Stack>
 
@@ -111,8 +123,8 @@ export default function AdminMarcasPage() {
                 <TableCell>{m.id}</TableCell>
                 <TableCell>{m.movie_title}</TableCell>
                 <TableCell>{m.room}</TableCell>
-                <TableCell>{m.price}</TableCell>
-                <TableCell>{m.available_seats}</TableCell>
+                <TableCell>{String(m.price)}</TableCell>
+                <TableCell>{String(m.available_seats)}</TableCell>
                 <TableCell align="right">
                   <IconButton onClick={() => startEdit(m)}><EditIcon /></IconButton>
                   <IconButton onClick={() => remove(m.id)}><DeleteIcon /></IconButton>
